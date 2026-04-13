@@ -1,0 +1,7 @@
+{
+  "crop_accuracy": 0.975,
+  "irrigation_accuracy": 0.9725,
+  "disease_accuracy": 0.8825,
+  "yield_r2": 0.8911,
+  "yield_rmse": 7.6803
+}

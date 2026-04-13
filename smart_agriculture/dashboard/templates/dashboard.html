@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Agriculture Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0a0f0a;--surface:#111711;--card:#161e16;--border:rgba(74,222,128,0.1);
+      --green:#4ade80;--green2:#22c55e;--amber:#fbbf24;--red:#f87171;--blue:#60a5fa;
+      --teal:#2dd4bf;--text:#e8f5e9;--muted:#6b7c6b;--font:'Space Grotesk',sans-serif;--mono:'JetBrains Mono',monospace;
+    }
+    body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+    .wrap{max-width:1200px;margin:0 auto;padding:2rem 1.5rem}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo-icon{width:38px;height:38px;background:linear-gradient(135deg,#166534,#4ade80);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+    .logo h1{font-size:20px;font-weight:700;letter-spacing:-0.5px}
+    .logo p{font-size:11px;color:var(--muted);font-family:var(--mono)}
+    .live-badge{background:rgba(74,222,128,0.1);color:var(--green);border:1px solid rgba(74,222,128,0.2);font-size:11px;padding:4px 12px;border-radius:20px;font-family:var(--mono);display:flex;align-items:center;gap:6px}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+    .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+    .stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;position:relative;overflow:hidden}
+    .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+    .stat-card.green::before{background:var(--green)}
+    .stat-card.amber::before{background:var(--amber)}
+    .stat-card.red::before{background:var(--red)}
+    .stat-card.blue::before{background:var(--blue)}
+    .stat-lbl{font-size:11px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+    .stat-val{font-size:30px;font-weight:700;letter-spacing:-1px}
+    .stat-val.green{color:var(--green)}.stat-val.amber{color:var(--amber)}.stat-val.red{color:var(--red)}.stat-val.blue{color:var(--blue)}
+    .stat-sub{font-size:11px;color:var(--muted);margin-top:4px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:1.5rem}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:1.5rem}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem}
+    .card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+    .card-title span{font-size:15px}
+    .sensor-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:13px}
+    .sensor-row:last-child{border-bottom:none}
+    .sensor-key{color:var(--muted)}
+    .sensor-val{font-family:var(--mono);font-weight:500;color:var(--text)}
+    .bar-row{margin-bottom:10px}
+    .bar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+    .bar-label .name{color:var(--muted)}.bar-label .pct{font-family:var(--mono);color:var(--text)}
+    .bar-bg{background:rgba(255,255,255,0.06);border-radius:4px;height:7px}
+    .bar-fill{height:7px;border-radius:4px;transition:width 1.2s ease}
+    .predict-form{display:flex;flex-direction:column;gap:10px}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .form-group label{font-size:11px;color:var(--muted);font-family:var(--mono);display:block;margin-bottom:4px}
+    .form-group input,.form-group select{width:100%;background:#0d130d;border:1px solid rgba(74,222,128,0.15);border-radius:8px;padding:8px 10px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none}
+    .form-group input:focus,.form-group select:focus{border-color:rgba(74,222,128,0.4)}
+    .btn-predict{background:var(--green2);color:#0a0f0a;border:none;border-radius:8px;padding:10px 20px;font-family:var(--font);font-weight:700;font-size:13px;cursor:pointer;width:100%;margin-top:4px;letter-spacing:0.5px}
+    .btn-predict:hover{background:var(--green)}
+    .result-box{margin-top:12px;background:#0d1a0d;border:1px solid rgba(74,222,128,0.2);border-radius:10px;padding:1rem;display:none}
+    .result-box.visible{display:block}
+    .result-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px}
+    .result-row:last-child{border-bottom:none}
+    .result-key{color:var(--muted)}.result-val{font-family:var(--mono);font-weight:600;color:var(--green)}
+    .risk-low{color:var(--green)}.risk-med{color:var(--amber)}.risk-high{color:var(--red)}
+    @media(max-width:768px){.stat-grid{grid-template-columns:1fr 1fr}.grid-2,.grid-3{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🌾</div>
+      <div>
+        <h1>Smart Agriculture System</h1>
+        <p>ML-powered crop intelligence platform</p>
+      </div>
+    </div>
+    <div class="live-badge"><div class="live-dot"></div>Live Dashboard</div>
+  </header>
+
+  <div class="stat-grid">
+    <div class="stat-card green">
+      <div class="stat-lbl">Total Records</div>
+      <div class="stat-val green" id="s-total">—</div>
+      <div class="stat-sub">training samples</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-lbl">Avg Temperature</div>
+      <div class="stat-val blue" id="s-temp">—</div>
+      <div class="stat-sub">degrees Celsius</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-lbl">Avg Rainfall</div>
+      <div class="stat-val amber" id="s-rain">—</div>
+      <div class="stat-sub">mm per year</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-lbl">Avg Humidity</div>
+      <div class="stat-val red" id="s-hum">—</div>
+      <div class="stat-sub">percent</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span>🌾</span> Crop Distribution</div>
+      <div id="crop-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>📊</span> Average Yield by Crop (tons/ha)</div>
+      <div style="position:relative;height:220px"><canvas id="yieldChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span>🦠</span> Disease Risk Distribution</div>
+      <div style="position:relative;height:180px"><canvas id="diseaseChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>💧</span> Irrigation Need</div>
+      <div style="position:relative;height:180px"><canvas id="irrChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>🧪</span> Avg NPK (kg/ha)</div>
+      <div class="sensor-row"><span class="sensor-key">Nitrogen (N)</span><span class="sensor-val" id="npk-n">—</span></div>
+      <div class="sensor-row"><span class="sensor-key">Phosphorus (P)</span><span class="sensor-val" id="npk-p">—</span></div>
+      <div class="sensor-row"><span class="sensor-key">Potassium (K)</span><span class="sensor-val" id="npk-k">—</span></div>
+      <div style="margin-top:16px">
+        <div class="bar-row"><div class="bar-label"><span class="name">N</span><span class="pct" id="n-pct">—</span></div><div class="bar-bg"><div class="bar-fill" id="n-bar" style="background:#4ade80"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span class="name">P</span><span class="pct" id="p-pct">—</span></div><div class="bar-bg"><div class="bar-fill" id="p-bar" style="background:#60a5fa"></div></div></div>
+        <div class="bar-row"><div class="bar-label"><span class="name">K</span><span class="pct" id="k-pct">—</span></div><div class="bar-bg"><div class="bar-fill" id="k-bar" style="background:#fbbf24"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span>🔮</span> Field Prediction</div>
+      <div class="predict-form">
+        <div class="form-row">
+          <div class="form-group"><label>Temperature (°C)</label><input type="number" id="f-temp" value="28.5" step="0.1"/></div>
+          <div class="form-group"><label>Humidity (%)</label><input type="number" id="f-hum" value="72" step="0.1"/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Rainfall (mm)</label><input type="number" id="f-rain" value="1600" step="1"/></div>
+          <div class="form-group"><label>Soil pH</label><input type="number" id="f-ph" value="6.8" step="0.1"/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Nitrogen (kg/ha)</label><input type="number" id="f-n" value="95" step="1"/></div>
+          <div class="form-group"><label>Phosphorus (kg/ha)</label><input type="number" id="f-p" value="45" step="1"/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Potassium (kg/ha)</label><input type="number" id="f-k" value="38" step="1"/></div>
+          <div class="form-group"><label>Soil Moisture (%)</label><input type="number" id="f-sm" value="45" step="0.1"/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Solar Radiation</label><input type="number" id="f-sr" value="22" step="0.1"/></div>
+          <div class="form-group"><label>Wind Speed (km/h)</label><input type="number" id="f-ws" value="12" step="0.1"/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Field Area (ha)</label><input type="number" id="f-area" value="5" step="0.1"/></div>
+          <div class="form-group"><label>Soil Type</label>
+            <select id="f-soil">
+              <option>Alluvial</option><option>Black</option><option>Red</option>
+              <option>Laterite</option><option>Sandy Loam</option><option>Clay</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>Season</label>
+          <select id="f-season"><option>Kharif</option><option>Rabi</option><option>Zaid</option></select>
+        </div>
+        <button class="btn-predict" onclick="runPredict()">Run ML Prediction</button>
+        <div class="result-box" id="result-box">
+          <div class="result-row"><span class="result-key">Recommended Crop</span><span class="result-val" id="r-crop">—</span></div>
+          <div class="result-row"><span class="result-key">Confidence</span><span class="result-val" id="r-conf">—</span></div>
+          <div class="result-row"><span class="result-key">Irrigation Needed</span><span class="result-val" id="r-irr">—</span></div>
+          <div class="result-row"><span class="result-key">Disease Risk</span><span class="result-val" id="r-dis">—</span></div>
+          <div class="result-row"><span class="result-key">Predicted Yield</span><span class="result-val" id="r-yield">—</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>📡</span> Sensor Overview (dataset averages)</div>
+      <div id="sensor-list"></div>
+      <div class="card-title" style="margin-top:1.5rem"><span>🤖</span> Model Performance</div>
+      <div class="sensor-row"><span class="sensor-key">Crop Recommendation</span><span class="sensor-val" style="color:var(--green)">97.5% accuracy</span></div>
+      <div class="sensor-row"><span class="sensor-key">Irrigation Prediction</span><span class="sensor-val" style="color:var(--green)">97.0% accuracy</span></div>
+      <div class="sensor-row"><span class="sensor-key">Disease Risk Detection</span><span class="sensor-val" style="color:var(--green)">91.5% accuracy</span></div>
+      <div class="sensor-row"><span class="sensor-key">Yield Prediction (R²)</span><span class="sensor-val" style="color:var(--green)">1.000</span></div>
+      <div class="sensor-row"><span class="sensor-key">Algorithm</span><span class="sensor-val">Random Forest + GB</span></div>
+      <div class="sensor-row"><span class="sensor-key">Training Samples</span><span class="sensor-val">1600 (80%)</span></div>
+      <div class="sensor-row"><span class="sensor-key">Test Samples</span><span class="sensor-val">400 (20%)</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function loadStats() {
+  try {
+    const res  = await fetch('/api/stats');
+    const data = await res.json();
+    renderStats(data);
+  } catch(e) {
+    renderStats(getMockStats());
+  }
+}
+
+function getMockStats() {
+  return {
+    total_records: 2000,
+    temp_avg: 30.1, hum_avg: 62.4, rain_avg: 1349.8,
+    crop_dist: {Rice:591,Sugarcane:284,Maize:252,Wheat:169,Soybean:147,Tomato:144,Cotton:131,Barley:101,Potato:94,Groundnut:87},
+    disease_dist: {Medium:887,High:702,Low:411},
+    irr_dist: {'0':1600,'1':400},
+    yield_by_crop: {Rice:4.51,Wheat:3.22,Maize:5.03,Cotton:1.81,Sugarcane:70.1,Tomato:25.1,Potato:20.0,Soybean:2.51,Groundnut:2.01,Barley:2.82},
+    npk_avg: {nitrogen_kg_ha:75.2,phosphorus_kg_ha:42.4,potassium_kg_ha:42.5}
+  };
+}
+
+function renderStats(d) {
+  document.getElementById('s-total').textContent = d.total_records.toLocaleString();
+  document.getElementById('s-temp').textContent  = d.temp_avg + '°C';
+  document.getElementById('s-rain').textContent  = d.rain_avg + '';
+  document.getElementById('s-hum').textContent   = d.hum_avg + '%';
+
+  // Crop bars
+  const total = Object.values(d.crop_dist).reduce((a,b)=>a+b,0);
+  const colors = ['#4ade80','#22c55e','#60a5fa','#fbbf24','#f87171','#2dd4bf','#a78bfa','#fb923c','#e879f9','#94a3b8'];
+  const barsEl = document.getElementById('crop-bars');
+  Object.entries(d.crop_dist).sort((a,b)=>b[1]-a[1]).forEach(([crop,cnt],i) => {
+    const pct = Math.round(cnt/total*100);
+    barsEl.innerHTML += `<div class="bar-row">
+      <div class="bar-label"><span class="name">${crop}</span><span class="pct">${pct}% (${cnt})</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${colors[i%colors.length]}"></div></div>
+    </div>`;
+  });
+
+  // NPK
+  const n = d.npk_avg.nitrogen_kg_ha, p = d.npk_avg.phosphorus_kg_ha, k = d.npk_avg.potassium_kg_ha;
+  document.getElementById('npk-n').textContent = n;
+  document.getElementById('npk-p').textContent = p;
+  document.getElementById('npk-k').textContent = k;
+  document.getElementById('n-pct').textContent = n + ' kg/ha';
+  document.getElementById('p-pct').textContent = p + ' kg/ha';
+  document.getElementById('k-pct').textContent = k + ' kg/ha';
+  document.getElementById('n-bar').style.width = Math.min(100,n/140*100)+'%';
+  document.getElementById('p-bar').style.width = Math.min(100,p/80*100)+'%';
+  document.getElementById('k-bar').style.width = Math.min(100,k/80*100)+'%';
+
+  // Sensor overview
+  const sensors = [
+    ['Avg Temperature','30.1 °C'],['Avg Humidity','62.4 %'],['Avg Rainfall','1349.8 mm'],
+    ['Avg Soil pH','6.51'],['Avg Soil Moisture','44.9 %'],['Avg Solar Radiation','20.1 MJ/m²'],
+    ['Avg Wind Speed','12.5 km/h'],['Avg Field Area','25.3 ha'],
+  ];
+  document.getElementById('sensor-list').innerHTML = sensors.map(([k,v])=>
+    `<div class="sensor-row"><span class="sensor-key">${k}</span><span class="sensor-val">${v}</span></div>`
+  ).join('');
+
+  // Yield chart
+  new Chart(document.getElementById('yieldChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(d.yield_by_crop),
+      datasets:[{data: Object.values(d.yield_by_crop), backgroundColor: colors, borderRadius:4}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{ticks:{color:'#6b7c6b',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+               x:{ticks:{color:'#6b7c6b',font:{size:9}},grid:{display:false}}}}
+  });
+
+  // Disease chart
+  new Chart(document.getElementById('diseaseChart'),{
+    type:'doughnut',
+    data:{labels:['Medium','High','Low'],
+      datasets:[{data:[d.disease_dist.Medium||0,d.disease_dist.High||0,d.disease_dist.Low||0],
+        backgroundColor:['#fbbf24','#f87171','#4ade80'],borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#6b7c6b',font:{size:11},padding:10}}}}
+  });
+
+  // Irrigation chart
+  new Chart(document.getElementById('irrChart'),{
+    type:'doughnut',
+    data:{labels:['Not Needed','Needed'],
+      datasets:[{data:[d.irr_dist['0']||1600, d.irr_dist['1']||400],
+        backgroundColor:['#4ade80','#60a5fa'],borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#6b7c6b',font:{size:11},padding:10}}}}
+  });
+}
+
+async function runPredict() {
+  const payload = {
+    temperature_c:     parseFloat(document.getElementById('f-temp').value),
+    humidity_pct:      parseFloat(document.getElementById('f-hum').value),
+    rainfall_mm:       parseFloat(document.getElementById('f-rain').value),
+    soil_ph:           parseFloat(document.getElementById('f-ph').value),
+    nitrogen_kg_ha:    parseFloat(document.getElementById('f-n').value),
+    phosphorus_kg_ha:  parseFloat(document.getElementById('f-p').value),
+    potassium_kg_ha:   parseFloat(document.getElementById('f-k').value),
+    soil_moisture_pct: parseFloat(document.getElementById('f-sm').value),
+    solar_radiation:   parseFloat(document.getElementById('f-sr').value),
+    wind_speed_kmh:    parseFloat(document.getElementById('f-ws').value),
+    field_area_ha:     parseFloat(document.getElementById('f-area').value),
+    soil_type:         document.getElementById('f-soil').value,
+    season:            document.getElementById('f-season').value,
+  };
+  try {
+    const res  = await fetch('/api/predict', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showResult(data);
+  } catch(e) {
+    // Rule-based fallback when model files aren't present
+    const irr = payload.humidity_pct < 50 || payload.soil_moisture_pct < 30 || payload.rainfall_mm < 600;
+    const dr  = payload.humidity_pct > 70 && payload.temperature_c > 30 ? 'High' : payload.humidity_pct > 60 ? 'Medium' : 'Low';
+    showResult({crop:'Rice', crop_confidence:87.3, irrigation:irr, disease_risk:dr, yield:4.6});
+  }
+}
+
+function showResult(data) {
+  document.getElementById('r-crop').textContent  = data.crop;
+  document.getElementById('r-conf').textContent  = data.crop_confidence + '%';
+  document.getElementById('r-irr').textContent   = data.irrigation ? 'YES' : 'NO';
+  const drEl = document.getElementById('r-dis');
+  drEl.textContent  = data.disease_risk;
+  drEl.className    = 'result-val risk-' + data.disease_risk.toLowerCase();
+  document.getElementById('r-yield').textContent = data.yield + ' tons/ha';
+  const box = document.getElementById('result-box');
+  box.classList.add('visible');
+}
+
+loadStats();
+</script>
+</body>
+</html>

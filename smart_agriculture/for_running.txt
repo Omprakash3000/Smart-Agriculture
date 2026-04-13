@@ -1,0 +1,2 @@
+cd dashboard
+python app.py
